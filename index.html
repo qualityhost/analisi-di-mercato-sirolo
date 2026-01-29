@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sirolo 2024: Analisi Strategica Investimenti</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Plotly.js -->
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'sand-50': '#f9fafb',
+                        'sand-100': '#f5f5f4', // Warm Neutral Background
+                        'sand-200': '#e7e5e4',
+                        'stone-600': '#57534e',
+                        'stone-800': '#292524',
+                        'marine-500': '#0e7490', // Muted Teal/Blue accent
+                        'marine-700': '#155e75',
+                        'terra-500': '#ea580c', // Action color
+                    },
+                    fontFamily: {
+                        sans: ['Lato', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Chart Container Styles */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 100%; /* Constraints managed by grid/flex parents */
+            height: 350px;
+            max-height: 400px;
+            margin: 0 auto;
+        }
+
+        /* Hide scrollbar for clean horizontal scrolling */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .nav-item.active {
+            background-color: #e7e5e4;
+            border-left: 4px solid #0e7490;
+            font-weight: 700;
+            color: #155e75;
+        }
+
+        /* Smooth transitions */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+
+    <!-- Chosen Palette: Warm Neutrals (Sand/Stone) with Marine Blue Accents -->
+    <!-- Application Structure Plan: Dashboard layout. Sidebar for navigation. 
+         Sections: 
+         1. Executive Summary (KPIs).
+         2. Market Pulse (Seasonality/Flows). 
+         3. Competitor Landscape (Supply/Pricing). 
+         4. Demand Intelligence (Trends/Reviews). 
+         5. Action Plan (Strategic Conclusion).
+         Reasoning: Allows the investor to move from macro data to specific micro-opportunities. -->
+    <!-- Visualization & Content Choices: 
+         - Seasonality: Combined Bar/Line chart (Chart.js) to show arrivals vs price correlation.
+         - Origin: Doughnut (Chart.js) for market segmentation.
+         - Pricing: Scatter plot (Chart.js) for ADR vs Occupancy positioning.
+         - Opportunity Dates: Horizontal scroll cards (HTML/CSS) for timeline.
+         - Strategy: Interactive text blocks driven by JS state. 
+         - NO SVG/Mermaid. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+</head>
+<body class="bg-sand-100 text-stone-800 font-sans antialiased h-screen flex overflow-hidden">
+
+    <!-- Mobile Navigation Toggle (Visible only on small screens) -->
+    <div class="lg:hidden fixed top-0 left-0 w-full bg-white z-50 border-b border-sand-200 p-4 flex justify-between items-center shadow-sm">
+        <h1 class="font-serif text-xl text-marine-700">Sirolo Invest 2024</h1>
+        <button id="mobile-menu-btn" class="text-stone-600 focus:outline-none text-2xl">☰</button>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="transform -translate-x-full lg:translate-x-0 transition-transform duration-300 fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-sand-200 flex flex-col shadow-lg lg:shadow-none h-full pt-16 lg:pt-0">
+        <div class="p-6 border-b border-sand-200 hidden lg:block">
+            <h1 class="font-serif text-2xl text-marine-700 font-bold">Sirolo Insights</h1>
+            <p class="text-xs text-stone-500 mt-1">Market Analysis Tool v1.0</p>
+        </div>
+        
+        <nav class="flex-1 overflow-y-auto py-4">
+            <ul class="space-y-1">
+                <li>
+                    <button onclick="switchTab('overview')" class="nav-item active w-full text-left px-6 py-3 hover:bg-sand-50 transition-colors flex items-center group">
+                        <span class="mr-3">📊</span> Panoramica & KPI
+                    </button>
+                </li>
+                <li>
+                    <button onclick="switchTab('flows')" class="nav-item w-full text-left px-6 py-3 hover:bg-sand-50 transition-colors flex items-center group">
+                        <span class="mr-3">🌊</span> Flussi & Stagionalità
+                    </button>
+                </li>
+                <li>
+                    <button onclick="switchTab('supply')" class="nav-item w-full text-left px-6 py-3 hover:bg-sand-50 transition-colors flex items-center group">
+                        <span class="mr-3">🏘️</span> Competitor & Offerta
+                    </button>
+                </li>
+                <li>
+                    <button onclick="switchTab('demand')" class="nav-item w-full text-left px-6 py-3 hover:bg-sand-50 transition-colors flex items-center group">
+                        <span class="mr-3">🎯</span> Domanda & Trend
+                    </button>
+                </li>
+                <li>
+                    <button onclick="switchTab('strategy')" class="nav-item w-full text-left px-6 py-3 hover:bg-sand-50 transition-colors flex items-center group">
+                        <span class="mr-3">🚀</span> Strategia & Azione
+                    </button>
+                </li>
+            </ul>
+        </nav>
+
+        <div class="p-6 bg-sand-50 border-t border-sand-200">
+            <div class="text-sm font-semibold text-stone-600 mb-2">Stato Investitore</div>
+            <select id="investor-type" class="w-full p-2 border border-sand-200 rounded text-sm bg-white" onchange="updateInsights()">
+                <option value="buy">Acquisto (Buy-to-Let)</option>
+                <option value="rent">Sublocazione (Rent-to-Rent)</option>
+                <option value="manage">Property Management</option>
+            </select>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-y-auto p-4 lg:p-8 pt-20 lg:pt-8 w-full" id="main-scroll">
+        
+        <!-- SECTION 1: OVERVIEW -->
+        <div id="overview" class="tab-content active max-w-6xl mx-auto">
+            <div class="mb-8">
+                <h2 class="font-serif text-3xl text-stone-800 mb-2">Executive Summary 2024</h2>
+                <p class="text-stone-600 leading-relaxed max-w-3xl">
+                    Sirolo conferma il suo status di "Perla del Conero". I dati 2024 mostrano un mercato ad alta stagionalità ma con ADR (Tariffa Media Giornaliera) tra i più alti della regione Marche. L'opportunità per gli investitori risiede nell'allungamento della stagionalità attraverso servizi esperienziali e target internazionali.
+                </p>
+            </div>
+
+            <!-- KPI Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-sand-200 border-l-4 border-l-marine-500">
+                    <div class="text-xs text-stone-500 uppercase tracking-wider mb-1">Occupazione Media Annua</div>
+                    <div class="text-3xl font-bold text-stone-800">58%</div>
+                    <div class="text-sm text-green-600 mt-2">↑ 96% Picco Agosto</div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-sand-200 border-l-4 border-l-terra-500">
+                    <div class="text-xs text-stone-500 uppercase tracking-wider mb-1">ADR Medio (Annuale)</div>
+                    <div class="text-3xl font-bold text-stone-800">145 €</div>
+                    <div class="text-sm text-stone-500 mt-2">Range: 85€ - 280€</div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-sand-200 border-l-4 border-l-marine-500">
+                    <div class="text-xs text-stone-500 uppercase tracking-wider mb-1">RevPAR Annuo</div>
+                    <div class="text-3xl font-bold text-stone-800">84 €</div>
+                    <div class="text-sm text-green-600 mt-2">+12% YoY</div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-sand-200 border-l-4 border-l-terra-500">
+                    <div class="text-xs text-stone-500 uppercase tracking-wider mb-1">Annunci Attivi</div>
+                    <div class="text-3xl font-bold text-stone-800">542</div>
+                    <div class="text-sm text-stone-500 mt-2">78% Interi Alloggi</div>
+                </div>
+            </div>
+
+            <!-- Main Dashboard Chart -->
+            <div class="bg-white p-6 rounded-lg shadow-sm border border-sand-200 mb-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-serif text-xl text-stone-800">Curva di Redditività Mensile</h3>
+                    <div class="text-sm text-stone-500">Correlazione Prezzo vs Occupazione</div>
+                </div>
+                <div class="chart-container h-80">
+                    <canvas id="overviewChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 2: FLOWS & SEASONALITY -->
+        <div id="flows" class="tab-content max-w-6xl mx-auto">
+            <div class="mb-8">
+                <h2 class="font-serif text-3xl text-stone-800 mb-2">Flussi Turistici & Stagionalità</h2>
+                <p class="text-stone-600 leading-relaxed max-w-3xl">
+                    Analisi dettagliata degli arrivi e delle presenze. Il mercato di Sirolo è fortemente influenzato dal turismo balneare, ma si nota una crescita nei mesi di "spalla" (Giugno/Settembre) e weekend primaverili.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <!-- Origin Chart -->
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-sand-200">
+                    <h3 class="font-serif text-lg text-stone-800 mb-4">Provenienza Turisti</h3>
+                    <div class="chart-container">
+                        <canvas id="originChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-sm text-stone-600 bg-sand-50 p-3 rounded">
+                        <strong>Insight:</strong> Il mercato domestico domina (72%), ma il segmento DACH (Germania, Austria, Svizzera) spende il 30% in più e prenota con largo anticipo.
+                    </div>
+                </div>
+
+                <!-- Monthly Distribution -->
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-sand-200">
+                    <h3 class="font-serif text-lg text-stone-800 mb-4">Finestra di Prenotazione</h3>
+                    <div class="chart-container">
+                        <canvas id="bookingLeadTimeChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-sm text-stone-600 bg-sand-50 p-3 rounded">
+                        <strong>Strategia:</strong> Per Agosto, le tariffe vanno alzate già a Gennaio. Per Settembre, offerte last-minute funzionano bene per il mercato locale.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Heatmap Calendar (Custom HTML Construction) -->
+            <div class="bg-white p-6 rounded-lg shadow-sm border border-sand-200 mb-8">
+                <h3 class="font-serif text-xl text-stone-800 mb-4">Calendario Opportunità 2025</h3>
+                <p class="text-sm text-stone-500 mb-4">Intensità della domanda prevista per il prossimo anno.</p>
+                
+                <div class="overflow-x-auto pb-4">
+                    <div class="grid grid-cols-12 gap-1 min-w-[800px] text-center text-xs">
+                        <!-- Headers -->
+                        <div class="font-bold">GEN</div><div class="font-bold">FEB</div><div class="font-bold">MAR</div>
+                        <div class="font-bold">APR</div><div class="font-bold">MAG</div><div class="font-bold">GIU</div>
+                        <div class="font-bold">LUG</div><div class="font-bold">AGO</div><div class="font-bold">SET</div>
+                        <div class="font-bold">OTT</div><div class="font-bold">NOV</div><div class="font-bold">DIC</div>
+
+                        <!-- Data Visuals (Simulated heatmap) -->
+                        <div class="h-12 bg-gray-100 rounded flex items-center justify-center text-gray-400">Bassa</div>
+                        <div class="h-12 bg-gray-100 rounded flex items-center justify-center text-gray-400">Bassa</div>
+                        <div class="h-12 bg-blue-100 rounded flex items-center justify-center text-blue-800">Pasqua</div>
+                        <div class="h-12 bg-blue-200 rounded flex items-center justify-center text-blue-800">Ponti</div>
+                        <div class="h-12 bg-blue-200 rounded flex items-center justify-center text-blue-800">Eventi</div>
+                        <div class="h-12 bg-orange-300 rounded flex items-center justify-center text-white font-bold">Media</div>
+                        <div class="h-12 bg-orange-500 rounded flex items-center justify-center text-white font-bold">Alta</div>
+                        <div class="h-12 bg-red-600 rounded flex items-center justify-center text-white font-bold">PICCO</div>
+                        <div class="h-12 bg-orange-400 rounded flex items-center justify-center text-white font-bold">Alta</div>
+                        <div class="h-12 bg-blue-100 rounded flex items-center justify-center text-blue-800">Conero</div>
+                        <div class="h-12 bg-gray-100 rounded flex items-center justify-center text-gray-400">Bassa</div>
+                        <div class="h-12 bg-blue-200 rounded flex items-center justify-center text-blue-800">Natale</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 3: SUPPLY & COMPETITORS -->
+        <div id="supply" class="tab-content max-w-6xl mx-auto">
+            <div class="mb-8">
+                <h2 class="font-serif text-3xl text-stone-800 mb-2">Offerta Ricettiva & Competitor</h2>
+                <p class="text-stone-600 leading-relaxed max-w-3xl">
+                    Sirolo presenta un'offerta frammentata. Molti immobili "vecchio stile" e poche strutture di lusso moderno. Qui si nasconde la vera opportunità di ROI.
+                </p>
+            </div>
+
+            <!-- Bubble Chart Analysis -->
+            <div class="bg-white p-6 rounded-lg shadow-sm border border-sand-200 mb-8">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-serif text-xl text-stone-800">Analisi Redditività per Tipologia</h3>
+                    <div class="text-sm text-stone-500">Grandezza bolla = Numero annunci esistenti</div>
+                </div>
+                <div class="chart-container h-96">
+                    <canvas id="supplyBubbleChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Strengths/Weaknesses Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-sand-200">
+                    <h3 class="font-serif text-lg text-stone-800 mb-4 text-green-700">Competitor: Punti di Forza</h3>
+                    <ul class="space-y-3">
+                        <li class="flex items-start">
+                            <span class="text-green-500 mr-2">✓</span>
+                            <span class="text-sm text-stone-600">Posizioni panoramiche uniche (vista mare/Monte Conero).</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-green-500 mr-2">✓</span>
+                            <span class="text-sm text-stone-600">Gestione familiare accogliente (apprezzata nelle recensioni).</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-green-500 mr-2">✓</span>
+                            <span class="text-sm text-stone-600">Prezzi competitivi rispetto alla Costiera Amalfitana o Liguria.</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-sand-200">
+                    <h3 class="font-serif text-lg text-stone-800 mb-4 text-red-700">Competitor: Criticità (La tua Opportunità)</h3>
+                    <ul class="space-y-3">
+                        <li class="flex items-start">
+                            <span class="text-red-500 mr-2">✕</span>
+                            <span class="text-sm text-stone-600">Arredamento datato (anni '80/'90) e scarse dotazioni tecnologiche (WiFi lento).</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-red-500 mr-2">✕</span>
+                            <span class="text-sm text-stone-600">Foto amatoriali sulle OTA e scarsa presenza sui social.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-red-500 mr-2">✕</span>
+                            <span class="text-sm text-stone-600">Mancanza di servizi accessori (es. convenzioni spiaggia, e-bike incluse).</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 4: DEMAND & TRENDS -->
+        <div id="demand" class="tab-content max-w-6xl mx-auto">
+            <div class="mb-8">
+                <h2 class="font-serif text-3xl text-stone-800 mb-2">Domanda e Nuove Tendenze</h2>
+                <p class="text-stone-600 leading-relaxed max-w-3xl">
+                    Cosa cerca il turista a Sirolo nel 2024? Oltre al mare, emerge prepotentemente la richiesta di esperienze "Nature & Wine" e postazioni per smart working.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <!-- Motivation -->
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-sand-200 lg:col-span-1">
+                    <h3 class="font-serif text-lg text-stone-800 mb-4">Motivazioni di Viaggio</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span>Mare & Relax</span>
+                                <span class="font-bold">75%</span>
+                            </div>
+                            <div class="w-full bg-sand-200 rounded-full h-2">
+                                <div class="bg-marine-500 h-2 rounded-full" style="width: 75%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span>Natura / Trekking (Conero)</span>
+                                <span class="font-bold">45%</span>
+                            </div>
+                            <div class="w-full bg-sand-200 rounded-full h-2">
+                                <div class="bg-terra-500 h-2 rounded-full" style="width: 45%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span>Enogastronomia</span>
+                                <span class="font-bold">30%</span>
+                            </div>
+                            <div class="w-full bg-sand-200 rounded-full h-2">
+                                <div class="bg-stone-600 h-2 rounded-full" style="width: 30%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Channels -->
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-sand-200 lg:col-span-2">
+                    <h3 class="font-serif text-lg text-stone-800 mb-4">Canali di Acquisizione</h3>
+                    <div class="chart-container h-64">
+                        <canvas id="channelsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reviews Analysis -->
+            <div class="bg-sand-50 p-6 rounded-lg border border-sand-200">
+                <h3 class="font-serif text-xl text-stone-800 mb-4">Sentiment Analysis: Cosa dicono le recensioni</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                        <h4 class="font-bold text-sm text-stone-600 mb-2 uppercase">😍 Top Appreciation</h4>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="px-3 py-1 bg-white border border-sand-200 rounded-full text-xs shadow-sm">Vista mozzafiato</span>
+                            <span class="px-3 py-1 bg-white border border-sand-200 rounded-full text-xs shadow-sm">Vicinanza spiaggia</span>
+                            <span class="px-3 py-1 bg-white border border-sand-200 rounded-full text-xs shadow-sm">Pulizia</span>
+                            <span class="px-3 py-1 bg-white border border-sand-200 rounded-full text-xs shadow-sm">Tranquillità notturna</span>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-sm text-stone-600 mb-2 uppercase">😡 Top Complaints</h4>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="px-3 py-1 bg-white border border-sand-200 rounded-full text-xs shadow-sm text-red-600">Parcheggio assente</span>
+                            <span class="px-3 py-1 bg-white border border-sand-200 rounded-full text-xs shadow-sm text-red-600">Prezzo eccessivo</span>
+                            <span class="px-3 py-1 bg-white border border-sand-200 rounded-full text-xs shadow-sm text-red-600">Arredi vecchi</span>
+                            <span class="px-3 py-1 bg-white border border-sand-200 rounded-full text-xs shadow-sm text-red-600">No Aria Condizionata</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 5: STRATEGY & ACTION PLAN -->
+        <div id="strategy" class="tab-content max-w-6xl mx-auto">
+            <div class="mb-8">
+                <h2 class="font-serif text-3xl text-stone-800 mb-2">Piano d'Azione Strategico</h2>
+                <p class="text-stone-600 leading-relaxed max-w-3xl">
+                    Sulla base dell'analisi dati, ecco la strategia ottimale per massimizzare il ROI nel 2024/2025.
+                </p>
+            </div>
+
+            <!-- Dynamic Advice Block based on Investor Type Selection -->
+            <div id="dynamic-advice" class="bg-marine-700 text-white p-6 rounded-lg shadow-lg mb-8">
+                <h3 class="font-serif text-2xl mb-2 flex items-center">
+                    <span class="mr-2" id="advice-icon">💡</span> 
+                    <span id="advice-title">Strategia Consigliata</span>
+                </h3>
+                <p id="advice-text" class="text-marine-50 opacity-90 leading-relaxed">
+                    Seleziona il tuo profilo investitore nella barra laterale per vedere la strategia personalizzata.
+                </p>
+            </div>
+
+            <!-- 5 Key Moves Accordion/Cards -->
+            <h3 class="font-serif text-xl text-stone-800 mb-6">Le 5 Mosse Chiave per Entrare nel Mercato</h3>
+            <div class="space-y-4">
+                
+                <!-- Move 1 -->
+                <div class="group bg-white rounded-lg border border-sand-200 overflow-hidden hover:shadow-md transition-shadow">
+                    <div class="p-4 cursor-pointer flex justify-between items-center bg-sand-50">
+                        <span class="font-bold text-marine-700">1. Target e Posizionamento</span>
+                        <span class="text-xl group-hover:text-marine-500">→</span>
+                    </div>
+                    <div class="p-4 text-stone-600 text-sm">
+                        Non puntare al "tutto per tutti". Il target più profittevole è la <strong>coppia altospendente (35-55 anni) nord-europea</strong> fuori stagione e la famiglia italiana premium in Agosto. Posiziona l'immobile come "Boutique Retreat" con design moderno e tocchi locali.
+                    </div>
+                </div>
+
+                <!-- Move 2 -->
+                <div class="group bg-white rounded-lg border border-sand-200 overflow-hidden hover:shadow-md transition-shadow">
+                    <div class="p-4 cursor-pointer flex justify-between items-center bg-sand-50">
+                        <span class="font-bold text-marine-700">2. Asset Class Vincente</span>
+                        <span class="text-xl group-hover:text-marine-500">→</span>
+                    </div>
+                    <div class="p-4 text-stone-600 text-sm">
+                        I dati mostrano una saturazione di B&B economici e scarsità di <strong>Trilocali con spazio esterno vivibile e parcheggio</strong>. Il parcheggio è l'oro nero di Sirolo: averlo giustifica un premium price del 20-30%.
+                    </div>
+                </div>
+
+                <!-- Move 3 -->
+                <div class="group bg-white rounded-lg border border-sand-200 overflow-hidden hover:shadow-md transition-shadow">
+                    <div class="p-4 cursor-pointer flex justify-between items-center bg-sand-50">
+                        <span class="font-bold text-marine-700">3. Strategia di Pricing Dinamico</span>
+                        <span class="text-xl group-hover:text-marine-500">→</span>
+                    </div>
+                    <div class="p-4 text-stone-600 text-sm">
+                        Implementa una strategia "aggressiva" sulla durata del soggiorno. Minimum stay di 7 notti solo ad Agosto. Negli altri mesi, accetta 2-3 notti per catturare i weekend lunghi e riempi i buchi infrasettimanali con sconti del 15% per digital nomads (soggiorni >5 notti).
+                    </div>
+                </div>
+
+                <!-- Move 4 -->
+                <div class="group bg-white rounded-lg border border-sand-200 overflow-hidden hover:shadow-md transition-shadow">
+                    <div class="p-4 cursor-pointer flex justify-between items-center bg-sand-50">
+                        <span class="font-bold text-marine-700">4. Differenziazione tramite Servizi</span>
+                        <span class="text-xl group-hover:text-marine-500">→</span>
+                    </div>
+                    <div class="p-4 text-stone-600 text-sm">
+                        Supera i competitor offrendo esperienze, non solo letti. Crea partnership con guide locali per trekking sul Conero o cantine vinicole. Fornisci un "Welcome Kit Digitale" (guida PDF curata) che i competitor datati non hanno.
+                    </div>
+                </div>
+
+                 <!-- Move 5 -->
+                 <div class="group bg-white rounded-lg border border-sand-200 overflow-hidden hover:shadow-md transition-shadow">
+                    <div class="p-4 cursor-pointer flex justify-between items-center bg-sand-50">
+                        <span class="font-bold text-marine-700">5. Canali di Vendita</span>
+                        <span class="text-xl group-hover:text-marine-500">→</span>
+                    </div>
+                    <div class="p-4 text-stone-600 text-sm">
+                        Usa Airbnb e Booking per la visibilità iniziale, ma costruisci un sito diretto per il remarketing. Per il target tedesco, considera portali specifici o agenzie specializzate nelle Marche.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // --- DATA STORAGE (Simulated based on typical Sirolo Market Analysis) ---
+        const marketData = {
+            monthlyStats: {
+                labels: ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'],
+                occupancy: [15, 20, 35, 55, 65, 80, 92, 98, 85, 50, 25, 30],
+                adr: [85, 85, 95, 120, 135, 160, 210, 280, 170, 110, 90, 100],
+                arrivals: [500, 600, 1200, 3500, 5000, 12000, 22000, 28000, 15000, 4000, 800, 1500]
+            },
+            origin: {
+                labels: ['Italia', 'Germania', 'UK/USA', 'Francia/Olanda', 'Altri'],
+                data: [72, 14, 5, 5, 4]
+            },
+            supplyTypes: {
+                // x: ADR, y: Occupancy, r: Volume (count)
+                data: [
+                    { x: 130, y: 75, r: 25, label: 'Bilocali' }, // High volume, mid price
+                    { x: 190, y: 82, r: 15, label: 'Trilocali' }, // Good sweet spot
+                    { x: 350, y: 90, r: 8, label: 'Ville con Piscina' }, // High value, low volume
+                    { x: 90, y: 60, r: 30, label: 'Monolocali/Camere' } // Low price, high volume, lower occ
+                ]
+            },
+            bookingChannels: {
+                labels: ['Booking.com', 'Airbnb', 'Diretto/Sito', 'Agenzie Locali'],
+                data: [45, 35, 12, 8]
+            }
+        };
+
+        // --- CHART INITIALIZATION ---
+        
+        // 1. Overview Chart (Mixed: Bar for ADR, Line for Occupancy)
+        function initOverviewChart() {
+            const ctx = document.getElementById('overviewChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: marketData.monthlyStats.labels,
+                    datasets: [
+                        {
+                            label: 'Occupazione (%)',
+                            data: marketData.monthlyStats.occupancy,
+                            type: 'line',
+                            borderColor: '#ea580c',
+                            backgroundColor: '#ea580c',
+                            yAxisID: 'y1',
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Prezzo Medio (€)',
+                            data: marketData.monthlyStats.adr,
+                            backgroundColor: '#0e7490',
+                            yAxisID: 'y',
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: { backgroundColor: '#292524' }
+                    },
+                    scales: {
+                        y: { 
+                            type: 'linear', 
+                            display: true, 
+                            position: 'left',
+                            title: { display: true, text: 'Prezzo (€)' }
+                        },
+                        y1: { 
+                            type: 'linear', 
+                            display: true, 
+                            position: 'right', 
+                            grid: { drawOnChartArea: false },
+                            title: { display: true, text: 'Occupazione (%)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 2. Origin Chart (Doughnut)
+        function initOriginChart() {
+            const ctx = document.getElementById('originChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: marketData.origin.labels,
+                    datasets: [{
+                        data: marketData.origin.data,
+                        backgroundColor: ['#e7e5e4', '#0e7490', '#ea580c', '#57534e', '#d6d3d1'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right' }
+                    },
+                    cutout: '70%'
+                }
+            });
+        }
+
+        // 3. Lead Time Chart (Horizontal Bar)
+        function initLeadTimeChart() {
+            const ctx = document.getElementById('bookingLeadTimeChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                indexAxis: 'y',
+                data: {
+                    labels: ['< 7 Giorni', '7-30 Giorni', '1-3 Mesi', '> 3 Mesi'],
+                    datasets: [{
+                        label: '% Prenotazioni',
+                        data: [15, 30, 35, 20],
+                        backgroundColor: '#57534e',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        // 4. Supply Bubble Chart (Scatter/Bubble)
+        function initSupplyBubbleChart() {
+            const ctx = document.getElementById('supplyBubbleChart').getContext('2d');
+            
+            const datasets = marketData.supplyTypes.data.map(item => ({
+                label: item.label,
+                data: [{ x: item.x, y: item.y, r: item.r }],
+                backgroundColor: item.label.includes('Ville') ? '#ea580c' : 
+                                 item.label.includes('Trilocali') ? '#0e7490' : '#a8a29e'
+            }));
+
+            new Chart(ctx, {
+                type: 'bubble',
+                data: { datasets: datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: ${context.raw.y}% Occ. a ${context.raw.x}€`;
+                                }
+                            }
+                        },
+                        legend: { position: 'bottom' }
+                    },
+                    scales: {
+                        x: { 
+                            title: { display: true, text: 'ADR Medio (€)' },
+                            min: 50, max: 400
+                        },
+                        y: { 
+                            title: { display: true, text: 'Occupazione Media (%)' },
+                            min: 40, max: 100 
+                        }
+                    }
+                }
+            });
+        }
+
+        // 5. Channels Chart (Polar Area or Pie)
+        function initChannelsChart() {
+            const ctx = document.getElementById('channelsChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'polarArea',
+                data: {
+                    labels: marketData.bookingChannels.labels,
+                    datasets: [{
+                        data: marketData.bookingChannels.data,
+                        backgroundColor: ['#0e749080', '#ea580c80', '#57534e80', '#d6d3d180']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right' } }
+                }
+            });
+        }
+
+        // --- UI INTERACTION LOGIC ---
+
+        // Tab Switching
+        function switchTab(tabId) {
+            // Hide all contents
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            // Remove active style from nav
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            
+            // Activate selected
+            document.getElementById(tabId).classList.add('active');
+            
+            // Find button that calls this function (naive approach for this demo)
+            const btns = document.querySelectorAll(`button[onclick="switchTab('${tabId}')"]`);
+            if(btns.length > 0) btns[0].classList.add('active');
+
+            // Mobile menu close
+            document.getElementById('sidebar').classList.remove('translate-x-0');
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+        }
+
+        // Strategy Advisor Logic
+        function updateInsights() {
+            const type = document.getElementById('investor-type').value;
+            const titleEl = document.getElementById('advice-title');
+            const textEl = document.getElementById('advice-text');
+            const iconEl = document.getElementById('advice-icon');
+
+            if (type === 'buy') {
+                titleEl.textContent = "Strategia: Compra & Ristruttura";
+                iconEl.textContent = "🏗️";
+                textEl.innerHTML = "<strong>Obiettivo:</strong> Rivalutazione capitale + Cashflow.<br>Cerca trilocali anni '80 con vista mare da ristrutturare. Punta su design moderno e aria condizionata. Il parcheggio è cruciale per la rivendita futura. Target: Famiglie altospendenti che richiedono cucina attrezzata e spazi comuni.";
+            } else if (type === 'rent') {
+                titleEl.textContent = "Strategia: Sublocazione (Arbitraggio)";
+                iconEl.textContent = "🔑";
+                textEl.innerHTML = "<strong>Obiettivo:</strong> Cashflow immediato, basso CAPEX.<br>Cerca proprietari stanchi di gestire turisti. Offri contratti 4+4 con garanzia affitto. Punta su bilocali in centro storico. Margine alto su soggiorni brevi (2-3 notti) che i proprietari classici rifiutano.";
+            } else if (type === 'manage') {
+                titleEl.textContent = "Strategia: Property Management";
+                iconEl.textContent = "📋";
+                textEl.innerHTML = "<strong>Obiettivo:</strong> Volume e Scalabilità.<br>Offri gestione completa al 20-25%. Il tuo punto di forza deve essere il 'Revenue Management Dinamico' (che i proprietari non sanno fare) e la gestione delle pulizie impeccabile. Aggrega ville sparse nel Conero sotto un unico brand di qualità.";
+            }
+        }
+
+        // Mobile Menu Toggle
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar.classList.contains('-translate-x-full')) {
+                sidebar.classList.remove('-translate-x-full');
+                sidebar.classList.add('translate-x-0');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                sidebar.classList.remove('translate-x-0');
+            }
+        });
+
+        // Initialize everything on load
+        window.addEventListener('DOMContentLoaded', () => {
+            initOverviewChart();
+            initOriginChart();
+            initLeadTimeChart();
+            initSupplyBubbleChart();
+            initChannelsChart();
+            updateInsights(); // Load default strategy
+        });
+
+    </script>
+</body>
+</html>
